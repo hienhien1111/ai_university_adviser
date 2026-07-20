@@ -1,6 +1,7 @@
 import os
 import json
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 from sentence_transformers import SentenceTransformer
 from dotenv import load_dotenv
 
@@ -8,9 +9,9 @@ from dotenv import load_dotenv
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
-# Khởi tạo Gemini
-genai.configure(api_key=GEMINI_API_KEY)
-llm_model = genai.GenerativeModel('gemini-2.5-flash')
+# Khởi tạo Gemini client (SDK mới: google-genai)
+client = genai.Client(api_key=GEMINI_API_KEY)
+MODEL_ID = "gemini-2.5-flash"
 
 # Khởi tạo Local Embedding Model (Chỉ chạy 1 lần khi import file này)
 print("Đang nạp AI Model (vietnamese-bi-encoder)... Vui lòng đợi...")
@@ -39,7 +40,10 @@ def extract_intent(user_text):
 
     Chỉ trả về đoạn văn Hồ sơ đã được tối ưu, KHÔNG giải thích gì thêm.
     """
-    response = llm_model.generate_content(prompt)
+    response = client.models.generate_content(
+        model=MODEL_ID,
+        contents=prompt
+    )
     return response.text.strip()
 
 def vectorize_text(text):
@@ -84,14 +88,15 @@ def generate_explainable_advice(user_text, top_majors):
     
     response = None
     try:
-        response = llm_model.generate_content(
-            prompt,
-            generation_config=genai.types.GenerationConfig(
+        response = client.models.generate_content(
+            model=MODEL_ID,
+            contents=prompt,
+            config=types.GenerateContentConfig(
                 response_mime_type="application/json",
             )
         )
         
-        # Tiền xử lý: Gọt bỏ Markdown (```json ... ```) nếu Gemini tự ý thêm vào
+        # Tiền xử lý: Gọt bỏ Markdown (```json ... ```) nếu model tự ý thêm vào
         raw_text = response.text.strip()
         if raw_text.startswith("```json"):
             raw_text = raw_text[7:-3].strip()

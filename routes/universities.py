@@ -14,7 +14,7 @@ def find_universities():
     ai_suggested_majors = data.get('ai_majors', [])
     region = data.get('region', 'ALL')
     user_groups = data.get('user_groups', [])
-
+                    
     if not ai_suggested_majors or not user_groups:
         return jsonify({"status": "error", "message": "Thiếu thông tin ngành học hoặc điểm số khối thi!"}), 400
 
